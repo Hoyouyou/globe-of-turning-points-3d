@@ -1,0 +1,45 @@
+name: Deploy 3D World History Cinema
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Unpack 3D Cinema Site and Audio
+        run: |
+          mkdir -p _site
+          if [ -f site-core.zip ]; then
+            unzip -q -o site-core.zip -d _site
+            [ -f audio-part1.zip ] && unzip -q -o audio-part1.zip -d _site
+            [ -f audio-part2.zip ] && unzip -q -o audio-part2.zip -d _site
+          else
+            echo '<!doctype html><html lang="zh-Hant-TW"><meta charset="utf-8"><body style="background:#040812;color:#f1f5f9;font-family:sans-serif;text-align:center;padding:80px"><h1>世紀轉折｜3D 全球史影院</h1><p>網站自動部署流程已就緒，請上傳 3 個壓縮檔後等待約 60 秒即會自動上線！</p></body></html>' > _site/index.html
+          fi
+          touch _site/.nojekyll
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '_site'
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
